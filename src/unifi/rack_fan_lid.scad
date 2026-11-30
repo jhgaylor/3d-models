@@ -5,11 +5,13 @@
    slim fans hanging under it, blowing up and out. Over
    each fan the plate is cut as a swept-vane grille; the
    rest of the plate is the artwork, chosen by `art`.
-   Or, with style = "skeleton" (the default), the plate
+   Or, with style = "skeleton", the plate
    keeps only its border, a square round each fan for the
    clip sockets, the seam bars, ties and the controller
    pad, and is open everywhere else (the fans too, unless
-   skel_guard). The artwork, for style = "art":
+   skel_guard). style = "panels" (the default) closes the
+   skeleton's openings with a thin floor panel so only the
+   fans are open. The artwork, for style = "art":
 
      wood     (default) a halftone of wood grain that
               bunches and curves round the four fans like
@@ -90,7 +92,7 @@ include <vendor/lid_halftone.inc>
 /* ── Selection (set by presets) ─────────────────────── */
 part = "tile";      // [tile, clips, keys, fit_test, assembled, none]
 tile = "sw";        // [sw, se, nw, ne]
-style = "skeleton"; // [skeleton, art]
+style = "panels";   // [panels, skeleton, art]
 art  = "wood";      // [wood, waves, ripples, skyline, hex]  (style = "art")
 
 /* ── Rack top (measured; see boston_lid.scad) ───────── */
@@ -129,6 +131,11 @@ skel_lip   = 4;     // border reaches this far in over the opening
 skel_bar   = 32;    // seam bars: a key (26 long) plus a margin
 skel_tie   = 12;    // ties from each fan square
 skel_guard = false; // true: keep the swept-vane grille over each fan
+// style = "panels": the skeleton with its openings closed by a floor
+// panel on the bed face, so the fans draw from the bay, not the room.
+// The fans stay open. The top is left recessed by plate_t - panel_t,
+// a pocket for an art inlay later; panel_t = plate_t makes it flush.
+panel_t    = 1.6;
 
 /* ── Fan grille ─────────────────────────────────────── */
 grille_r = 56;      // blade sweep of a 120 mm fan
@@ -429,7 +436,13 @@ module skeleton() {
 
 module plate() {
     difference() {
-        linear_extrude(plate_t) if (style == "skeleton") skeleton(); else difference() {
+        if (style == "panels") {
+            linear_extrude(plate_t) skeleton();
+            linear_extrude(panel_t) difference() {
+                outline();
+                for (c = fan_at) translate(c) fan_hole();
+            }
+        } else linear_extrude(plate_t) if (style == "skeleton") skeleton(); else difference() {
             outline();
             for (c = fan_at) translate(c) fan_grille();
             art_field();
